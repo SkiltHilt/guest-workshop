@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 import psycopg
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from config import settings
 
@@ -21,18 +21,23 @@ def connect():
 async def lifespan(app: FastAPI):
     with connect() as conn:
         conn.execute(
-            "CREATE TABLE IF NOT EXISTS messages ("
-            "id SERIAL PRIMARY KEY, author TEXT, text TEXT)"
+            """
+            CREATE TABLE IF NOT EXISTS messages (
+                id SERIAL PRIMARY KEY,
+                author TEXT NOT NULL,
+                text TEXT NOT NULL
+            )
+            """
         )
     yield
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(title="Guestbook API", lifespan=lifespan)
 
 
 class Message(BaseModel):
-    author: str
-    text: str
+    author: str = Field(min_length=1, max_length=100)
+    text: str = Field(min_length=1, max_length=2000)
 
 
 @app.get("/")
